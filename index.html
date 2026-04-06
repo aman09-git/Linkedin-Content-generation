@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContentForge — AI Post Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── CSS Variables ─────────────────────────────────────── */
+    :root {
+      --bg-primary:    #05070f;
+      --bg-secondary:  #0b0e1a;
+      --bg-card:       #0f1322;
+      --bg-card-hover: #141829;
+      --border:        #1e2640;
+      --border-glow:   #2a3a80;
+
+      --neon-cyan:     #00e5ff;
+      --neon-purple:   #7c3aed;
+      --neon-pink:     #ec4899;
+      --neon-green:    #00ff88;
+      --neon-yellow:   #ffd700;
+
+      --text-primary:  #e2e8f8;
+      --text-secondary:#8892b0;
+      --text-dim:      #4a5568;
+
+      --linkedin-blue: #0077b5;
+      --x-white:       #e7e9ea;
+
+      --font-mono:     'JetBrains Mono', monospace;
+      --font-sans:     'Inter', sans-serif;
+
+      --radius:        12px;
+      --radius-lg:     20px;
+      --transition:    0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ─── Reset & Base ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ─── Grid Background ───────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Animated Orbs ─────────────────────────────────────── */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+      animation: orb-float 12s ease-in-out infinite;
+    }
+    .orb-1 { width: 600px; height: 600px; background: rgba(124,58,237,0.12); top: -200px; left: -200px; animation-delay: 0s; }
+    .orb-2 { width: 500px; height: 500px; background: rgba(0,229,255,0.08); bottom: -150px; right: -150px; animation-delay: -4s; }
+    .orb-3 { width: 400px; height: 400px; background: rgba(236,72,153,0.06); top: 40%; left: 50%; transform: translate(-50%, -50%); animation-delay: -8s; }
+
+    @keyframes orb-float {
+      0%, 100% { transform: translate(0, 0); }
+      33%  { transform: translate(30px, -20px); }
+      66%  { transform: translate(-20px, 20px); }
+    }
+
+    /* ─── Layout ────────────────────────────────────────────── */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+    }
+
+    /* ─── Header ────────────────────────────────────────────── */
+    header {
+      text-align: center;
+      padding: 60px 0 48px;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0,229,255,0.06);
+      border: 1px solid rgba(0,229,255,0.2);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--neon-cyan);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+
+    .logo-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--neon-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--neon-cyan);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    h1 {
+      font-family: var(--font-mono);
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 16px;
+    }
+
+    .title-gradient {
+      background: linear-gradient(135deg, var(--neon-cyan) 0%, var(--neon-purple) 50%, var(--neon-pink) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      max-width: 500px;
+      margin: 0 auto;
+      font-family: var(--font-mono);
+    }
+
+    .subtitle span { color: var(--neon-cyan); }
+
+    /* ─── Input Card ─────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color var(--transition);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,229,255,0.03) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .card:hover { border-color: var(--border-glow); }
+
+    .card-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, var(--border-glow), transparent);
+    }
+
+    /* ─── Form Elements ──────────────────────────────────────── */
+    .form-group { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+    }
+
+    label .required {
+      color: var(--neon-pink);
+      margin-left: 3px;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      resize: none;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 3px rgba(0,229,255,0.1), 0 0 20px rgba(0,229,255,0.05);
+      background: rgba(0,229,255,0.03);
+    }
+
+    input[type="text"]::placeholder,
+    textarea::placeholder { color: var(--text-dim); }
+
+    textarea { height: 130px; line-height: 1.6; }
+
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238892b0' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: calc(100% - 14px) center;
+      cursor: pointer;
+    }
+
+    select option {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    .char-counter {
+      text-align: right;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-dim);
+      margin-top: 6px;
+      transition: color var(--transition);
+    }
+
+    .char-counter.warn { color: var(--neon-yellow); }
+    .char-counter.limit { color: var(--neon-pink); }
+
+    /* ─── Tone Pills ─────────────────────────────────────────── */
+    .tone-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .tone-pill {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .tone-pill input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0; height: 0;
+    }
+
+    .tone-pill label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      background: rgba(0,0,0,0.2);
+      transition: all var(--transition);
+      text-align: center;
+    }
+
+    .tone-pill label .icon { font-size: 20px; }
+
+    .tone-pill input[type="radio"]:checked + label {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      background: rgba(0,229,255,0.08);
+      box-shadow: 0 0 16px rgba(0,229,255,0.15);
+    }
+
+    .tone-pill label:hover {
+      border-color: var(--border-glow);
+      color: var(--text-primary);
+    }
+
+    /* ─── Generate Button ────────────────────────────────────── */
+    .btn-generate {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #0ea5e9, #7c3aed, #ec4899);
+      background-size: 200% 200%;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all var(--transition);
+      animation: gradient-shift 4s ease infinite;
+      box-shadow: 0 4px 24px rgba(124,58,237,0.3);
+    }
+
+    @keyframes gradient-shift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(124,58,237,0.5);
+    }
+
+    .btn-generate:active:not(:disabled) { transform: translateY(0); }
+
+    .btn-generate:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+      animation: none;
+      background-position: 0% 50%;
+    }
+
+    .btn-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-icon { font-size: 18px; }
+
+    /* ─── Loader ─────────────────────────────────────────────── */
+    .loader {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      padding: 48px;
+      text-align: center;
+    }
+
+    .loader.active { display: flex; }
+
+    .loader-ring {
+      width: 64px; height: 64px;
+      border: 2px solid var(--border);
+      border-top-color: var(--neon-cyan);
+      border-right-color: var(--neon-purple);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      letter-spacing: 2px;
+    }
+
+    .loader-dots::after {
+      content: '';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+      0%   { content: ''; }
+      25%  { content: '.'; }
+      50%  { content: '..'; }
+      75%  { content: '...'; }
+      100% { content: ''; }
+    }
+
+    /* ─── Error Banner ───────────────────────────────────────── */
+    .error-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      color: #fca5a5;
+    }
+
+    .error-banner.active { display: flex; }
+
+    .error-icon { font-size: 18px; flex-shrink: 0; }
+
+    /* ─── Results ────────────────────────────────────────────── */
+    .results { display: none; }
+    .results.active { display: block; }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .results-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--neon-green);
+      background: rgba(0,255,136,0.08);
+      border: 1px solid rgba(0,255,136,0.25);
+      border-radius: 999px;
+      padding: 4px 12px;
+    }
+
+    .results-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, rgba(0,255,136,0.3), transparent);
+    }
+
+    .platform-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 20px;
+      overflow: hidden;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .platform-card:hover {
+      border-color: var(--border-glow);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .platform-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .platform-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .platform-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .platform-icon.linkedin {
+      background: linear-gradient(135deg, #0077b5, #004182);
+      box-shadow: 0 4px 12px rgba(0,119,181,0.3);
+    }
+
+    .platform-icon.x {
+      background: linear-gradient(135deg, #1a1a1a, #333);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      border: 1px solid #333;
+    }
+
+    .platform-meta { }
+
+    .platform-name {
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .platform-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    .platform-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-action {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn-action:hover {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      background: rgba(0,229,255,0.06);
+    }
+
+    .btn-action.copied {
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+      background: rgba(0,255,136,0.06);
+    }
+
+    .content-body {
+      padding: 24px;
+    }
+
+    .content-text {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: var(--font-sans);
+    }
+
+    /* X thread tweet styling */
+    .tweet-block {
+      display: flex;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tweet-block:last-child { border-bottom: none; }
+
+    .tweet-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .tweet-content { flex: 1; min-width: 0; }
+
+    .tweet-handle {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .tweet-handle .verified { color: var(--neon-cyan); font-size: 14px; }
+
+    .tweet-text {
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .tweet-number {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    .tweet-thread-line {
+      width: 2px;
+      background: var(--border);
+      flex-shrink: 0;
+      margin-top: 36px;
+      align-self: stretch;
+    }
+
+    .tweet-wrapper {
+      display: flex;
+      gap: 0;
+    }
+
+    .tweet-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 36px;
+      flex-shrink: 0;
+      margin-right: 14px;
+    }
+
+    .thread-line {
+      width: 2px;
+      flex: 1;
+      background: var(--border);
+      margin-top: 4px;
+    }
+
+    /* ─── Stats Bar ──────────────────────────────────────────── */
+    .stats-bar {
+      display: flex;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(0,0,0,0.2);
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-value { color: var(--neon-cyan); }
+
+    /* ─── Footer ─────────────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 32px 20px 40px;
+      border-top: 1px solid var(--border);
+      margin-top: 48px;
+    }
+
+    .footer-brand {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .footer-name {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 1px;
+    }
+
+    .footer-tagline {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 8px;
+      font-family: var(--font-mono);
+    }
+
+    .footer-tagline span {
+      color: var(--neon-pink);
+      animation: blink 1.2s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    /* ─── Scrollbar ──────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--border-glow); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--neon-purple); }
+
+    /* ─── Responsive ─────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .card { padding: 20px; }
+      .tone-grid { grid-template-columns: repeat(2, 1fr); }
+      .platform-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .platform-actions { width: 100%; }
+      .btn-action { flex: 1; justify-content: center; }
+      h1 { font-size: 1.8rem; }
+    }
+
+    /* ─── Scan-line animation ────────────────────────────────── */
+    .scan-line {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(to right, transparent, var(--neon-cyan), transparent);
+      opacity: 0.3;
+      animation: scan 6s linear infinite;
+      z-index: 999;
+      pointer-events: none;
+    }
+
+    @keyframes scan {
+      0%   { top: -2px; opacity: 0; }
+      5%   { opacity: 0.3; }
+      95%  { opacity: 0.3; }
+      100% { top: 100vh; opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scan line effect -->
+  <div class="scan-line"></div>
+
+  <!-- Ambient orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="container">
+    <!-- ── Header ──────────────────────────────────────── -->
+    <header>
+      <div class="logo-badge">ContentForge v1.0 // Powered by Grok</div>
+      <h1>
+        <span class="title-gradient">AI Content</span><br/>
+        <span class="title-gradient">Generator</span>
+      </h1>
+      <p class="subtitle">
+        Turn ideas into <span>LinkedIn posts</span> &amp; <span>X threads</span><br/>
+        in seconds with Grok AI
+      </p>
+    </header>
+
+    <!-- ── Input Form ──────────────────────────────────── -->
+    <div class="card">
+      <div class="card-label">01 // Input Configuration</div>
+
+      <div class="form-group">
+        <label>Topic / Task / Scenario <span class="required">*</span></label>
+        <input
+          type="text"
+          id="topic"
+          placeholder="e.g. I automated my daily standup using Python + Slack API..."
+          maxlength="300"
+          autocomplete="off"
+        />
+        <div class="char-counter" id="topic-counter">0 / 300</div>
+      </div>
+
+      <div class="form-group">
+        <label>Additional Context <span style="color:var(--text-dim);">(optional)</span></label>
+        <textarea
+          id="context"
+          placeholder="Add any details, results, learnings, or specifics you want included in the post..."
+          maxlength="800"
+        ></textarea>
+        <div class="char-counter" id="context-counter">0 / 800</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">02 // Tone &amp; Style</div>
+
+      <div class="tone-grid">
+        <div class="tone-pill">
+          <input type="radio" name="tone" id="tone-professional" value="professional" checked />
+          <label for="tone-professional">
+            <span class="icon">💼</span>
+            Professional
+          </label>
+        </div>
+        <div class="tone-pill">
+          <input type="radio" name="tone" id="tone-casual" value="casual" />
+          <label for="tone-casual">
+            <span class="icon">😎</span>
+            Casual
+          </label>
+        </div>
+        <div class="tone-pill">
+          <input type="radio" name="tone" id="tone-inspirational" value="inspirational" />
+          <label for="tone-inspirational">
+            <span class="icon">🚀</span>
+            Inspirational
+          </label>
+        </div>
+        <div class="tone-pill">
+          <input type="radio" name="tone" id="tone-technical" value="technical" />
+          <label for="tone-technical">
+            <span class="icon">⚙️</span>
+            Technical
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Generate Button ─────────────────────────────── -->
+    <button class="btn-generate" id="generate-btn" onclick="generateContent()">
+      <span class="btn-inner">
+        <span class="btn-icon">⚡</span>
+        <span id="btn-text">GENERATE CONTENT</span>
+      </span>
+    </button>
+
+    <!-- ── Error ───────────────────────────────────────── -->
+    <div class="error-banner" id="error-banner">
+      <span class="error-icon">⚠️</span>
+      <span id="error-text"></span>
+    </div>
+
+    <!-- ── Loader ──────────────────────────────────────── -->
+    <div class="loader" id="loader">
+      <div class="loader-ring"></div>
+      <div>
+        <div class="loader-text">GROK IS THINKING<span class="loader-dots"></span></div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);text-align:center;margin-top:8px;">Generating optimized content for both platforms</div>
+      </div>
+    </div>
+
+    <!-- ── Results ─────────────────────────────────────── -->
+    <div class="results" id="results">
+
+      <div class="results-header">
+        <span class="results-badge">✓ Generated</span>
+        <div class="results-line"></div>
+      </div>
+
+      <!-- LinkedIn Card -->
+      <div class="platform-card">
+        <div class="platform-header">
+          <div class="platform-info">
+            <div class="platform-icon linkedin">in</div>
+            <div class="platform-meta">
+              <div class="platform-name">
+                LinkedIn Post
+                <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-dim);font-weight:400;">// Professional Network</span>
+              </div>
+              <div class="platform-desc">Detailed • Engaging • Copy-ready</div>
+            </div>
+          </div>
+          <div class="platform-actions">
+            <button class="btn-action" onclick="copyContent('linkedin')">
+              <span id="linkedin-copy-icon">📋</span>
+              <span id="linkedin-copy-text">Copy</span>
+            </button>
+          </div>
+        </div>
+        <div class="content-body">
+          <div class="content-text" id="linkedin-content"></div>
+        </div>
+        <div class="stats-bar">
+          <div class="stat">Words: <span class="stat-value" id="linkedin-words">—</span></div>
+          <div class="stat">Chars: <span class="stat-value" id="linkedin-chars">—</span></div>
+        </div>
+      </div>
+
+      <!-- X / Twitter Card -->
+      <div class="platform-card">
+        <div class="platform-header">
+          <div class="platform-info">
+            <div class="platform-icon x">𝕏</div>
+            <div class="platform-meta">
+              <div class="platform-name">
+                X Thread
+                <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-dim);font-weight:400;">// formerly Twitter</span>
+              </div>
+              <div class="platform-desc">Punchy • Impactful • Thread format</div>
+            </div>
+          </div>
+          <div class="platform-actions">
+            <button class="btn-action" onclick="copyContent('x')">
+              <span id="x-copy-icon">📋</span>
+              <span id="x-copy-text">Copy All</span>
+            </button>
+          </div>
+        </div>
+        <div class="content-body" id="x-content-body">
+          <!-- tweets rendered here -->
+        </div>
+        <div class="stats-bar">
+          <div class="stat">Tweets: <span class="stat-value" id="x-tweets">—</span></div>
+          <div class="stat">Avg chars: <span class="stat-value" id="x-avg-chars">—</span></div>
+        </div>
+      </div>
+
+    </div><!-- /results -->
+  </div><!-- /container -->
+
+  <!-- ── Footer ──────────────────────────────────────────── -->
+  <footer>
+    <div class="footer-brand">Crafted by</div>
+    <div class="footer-name">Aman Srivastava</div>
+    <div class="footer-tagline">Building at the intersection of AI &amp; code <span>_</span></div>
+  </footer>
+
+  <script>
+    // ─── State ───────────────────────────────────────────────
+    let generatedLinkedIn = '';
+    let generatedX = '';
+
+    // ─── Character Counters ──────────────────────────────────
+    function setupCounter(inputId, counterId, max) {
+      const input = document.getElementById(inputId);
+      const counter = document.getElementById(counterId);
+      input.addEventListener('input', () => {
+        const len = input.value.length;
+        counter.textContent = `${len} / ${max}`;
+        counter.className = 'char-counter' +
+          (len >= max ? ' limit' : len >= max * 0.85 ? ' warn' : '');
+      });
+    }
+
+    setupCounter('topic', 'topic-counter', 300);
+    setupCounter('context', 'context-counter', 800);
+
+    // ─── Generate ────────────────────────────────────────────
+    async function generateContent() {
+      const topic = document.getElementById('topic').value.trim();
+      const context = document.getElementById('context').value.trim();
+      const tone = document.querySelector('input[name="tone"]:checked').value;
+
+      if (!topic) {
+        showError('Please enter a topic or scenario to generate content.');
+        document.getElementById('topic').focus();
+        return;
+      }
+
+      setLoading(true);
+      hideError();
+      hideResults();
+
+      try {
+        const res = await fetch('/api/generate-content', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic, context, tone }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `Server error: ${res.status}`);
+        }
+
+        generatedLinkedIn = data.linkedInPost;
+        generatedX = data.xThread;
+
+        renderResults(data.linkedInPost, data.xThread);
+      } catch (err) {
+        showError(err.message || 'Something went wrong. Please try again.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ─── Render Results ──────────────────────────────────────
+    function renderResults(linkedIn, xThread) {
+      // LinkedIn
+      document.getElementById('linkedin-content').textContent = linkedIn;
+      const liWords = linkedIn.trim().split(/\s+/).length;
+      const liChars = linkedIn.length;
+      document.getElementById('linkedin-words').textContent = liWords;
+      document.getElementById('linkedin-chars').textContent = liChars;
+
+      // X Thread — parse numbered tweets
+      const body = document.getElementById('x-content-body');
+      body.innerHTML = '';
+
+      const tweets = parseXThread(xThread);
+
+      tweets.forEach((tweet, i) => {
+        const isLast = i === tweets.length - 1;
+        const div = document.createElement('div');
+        div.style.cssText = 'display:flex;gap:0;padding:0 0 0 0;';
+
+        const left = document.createElement('div');
+        left.style.cssText = 'display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0;margin-right:14px;';
+
+        const avatar = document.createElement('div');
+        avatar.style.cssText = 'width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--neon-purple),var(--neon-pink));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;';
+        avatar.textContent = 'A';
+
+        const line = document.createElement('div');
+        line.style.cssText = 'width:2px;flex:1;background:var(--border);margin-top:4px;min-height:16px;';
+
+        left.appendChild(avatar);
+        if (!isLast) left.appendChild(line);
+
+        const right = document.createElement('div');
+        right.style.cssText = 'flex:1;min-width:0;padding-bottom:' + (isLast ? '0' : '20px') + ';';
+
+        const handle = document.createElement('div');
+        handle.style.cssText = 'font-size:13px;font-weight:600;color:var(--text-primary);display:flex;align-items:center;gap:6px;margin-bottom:4px;';
+        handle.innerHTML = 'You <span style="color:var(--neon-cyan);font-size:14px;">✓</span> <span style="color:var(--text-dim);font-weight:400;font-size:12px;font-family:var(--font-mono);">@you · now</span>';
+
+        const text = document.createElement('div');
+        text.style.cssText = 'font-size:14px;line-height:1.65;color:var(--text-primary);white-space:pre-wrap;word-break:break-word;';
+        text.textContent = tweet;
+
+        const num = document.createElement('div');
+        num.style.cssText = 'font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-top:6px;';
+        const len = tweet.length;
+        num.innerHTML = `${i + 1}/${tweets.length} &nbsp;·&nbsp; <span style="color:${len > 260 ? 'var(--neon-pink)' : len > 230 ? 'var(--neon-yellow)' : 'var(--neon-green)'}">${len}</span>/280`;
+
+        right.appendChild(handle);
+        right.appendChild(text);
+        right.appendChild(num);
+
+        div.appendChild(left);
+        div.appendChild(right);
+        body.appendChild(div);
+      });
+
+      // X stats
+      document.getElementById('x-tweets').textContent = tweets.length;
+      const avgChars = Math.round(tweets.reduce((s, t) => s + t.length, 0) / tweets.length);
+      document.getElementById('x-avg-chars').textContent = avgChars;
+
+      showResults();
+
+      // Scroll to results
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function parseXThread(raw) {
+      // Split on tweet number patterns: "1/", "2/" etc. at start of line
+      const lines = raw.split('\n');
+      const tweets = [];
+      let current = '';
+
+      for (const line of lines) {
+        const match = line.match(/^(\d+)\//);
+        if (match) {
+          if (current.trim()) tweets.push(current.trim());
+          // Remove the "N/" prefix
+          current = line.replace(/^\d+\/\s*/, '');
+        } else {
+          current += (current ? '\n' : '') + line;
+        }
+      }
+      if (current.trim()) tweets.push(current.trim());
+
+      // Fallback: if only one block returned, split by double newline
+      if (tweets.length <= 1) {
+        const blocks = raw.split(/\n\n+/).filter(b => b.trim());
+        if (blocks.length > 1) return blocks.map(b => b.replace(/^\d+\/\s*/, '').trim());
+      }
+
+      return tweets.length > 0 ? tweets : [raw.trim()];
+    }
+
+    // ─── Copy ────────────────────────────────────────────────
+    function copyContent(platform) {
+      const text = platform === 'linkedin' ? generatedLinkedIn : generatedX;
+      if (!text) return;
+
+      navigator.clipboard.writeText(text).then(() => {
+        const iconId = platform === 'linkedin' ? 'linkedin-copy-icon' : 'x-copy-icon';
+        const textId = platform === 'linkedin' ? 'linkedin-copy-text' : 'x-copy-text';
+        const btn = document.getElementById(iconId).closest('.btn-action');
+
+        document.getElementById(iconId).textContent = '✅';
+        document.getElementById(textId).textContent = 'Copied!';
+        btn.classList.add('copied');
+
+        setTimeout(() => {
+          document.getElementById(iconId).textContent = '📋';
+          document.getElementById(textId).textContent = platform === 'x' ? 'Copy All' : 'Copy';
+          btn.classList.remove('copied');
+        }, 2000);
+      }).catch(() => {
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      });
+    }
+
+    // ─── UI Helpers ──────────────────────────────────────────
+    function setLoading(on) {
+      const btn = document.getElementById('generate-btn');
+      const loader = document.getElementById('loader');
+      const btnText = document.getElementById('btn-text');
+
+      btn.disabled = on;
+      btnText.textContent = on ? 'GENERATING...' : 'GENERATE CONTENT';
+      loader.classList.toggle('active', on);
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      document.getElementById('error-text').textContent = msg;
+      el.classList.add('active');
+    }
+
+    function hideError() {
+      document.getElementById('error-banner').classList.remove('active');
+    }
+
+    function showResults() {
+      document.getElementById('results').classList.add('active');
+    }
+
+    function hideResults() {
+      document.getElementById('results').classList.remove('active');
+    }
+
+    // ─── Enter key support ───────────────────────────────────
+    document.getElementById('topic').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') generateContent();
+    });
+  </script>
+</body>
+</html>
